@@ -47,7 +47,14 @@ input{width:64px;padding:6px;border:1.5px solid var(--line);border-radius:6px;ba
 .okmsg{color:var(--ok)}
 .note{color:var(--mut);font-size:13px;margin-top:14px}
 .empty{color:var(--mut);font-size:14px}
-@media(prefers-reduced-motion:no-preference){#flame{transition:opacity .5s}}
+#flame{transition:opacity .4s}
+.fl{transform-box:fill-box;transform-origin:50% 100%}
+@media(prefers-reduced-motion:no-preference){
+.fl{animation:kobar .6s ease-in-out infinite alternate}
+.fl2{animation-duration:.45s;animation-delay:.1s}.fl3{animation-duration:.7s;animation-delay:.2s}
+#sP.s-BAHAYA{animation:denyut 1s ease-in-out infinite}}
+@keyframes kobar{from{transform:scale(1,1)}to{transform:scale(.85,1.25)}}
+@keyframes denyut{50%{opacity:.5}}
 </style>
 </head>
 <body>
@@ -68,9 +75,16 @@ input{width:64px;padding:6px;border:1.5px solid var(--line);border-radius:6px;ba
         <rect x="40" y="52" width="280" height="52" fill="var(--void)"/>
         <rect x="40" y="104" width="280" height="6" fill="var(--mut)"/>
         <rect x="40" y="110" width="280" height="92" fill="none" stroke="var(--line)" stroke-width="2"/>
-        <text x="190" y="68" font-size="12" style="fill:var(--mut)">Rongga plafon</text>
+        <text x="150" y="65" font-size="12" style="fill:var(--mut)">Rongga plafon</text>
         <text x="190" y="126" font-size="12" style="fill:var(--mut)">Ruangan</text>
-        <ellipse id="flame" cx="84" cy="82" rx="36" ry="20" fill="var(--bad)" opacity="0"/>
+        <g id="flame" opacity="0">
+          <ellipse cx="84" cy="82" rx="36" ry="20" fill="var(--bad)" opacity=".45"/>
+          <ellipse cx="272" cy="100" rx="42" ry="6" fill="#F59E0B" opacity=".5"/>
+          <path class="fl" d="M250,103 C238,95 240,82 248,72 C250,82 256,84 256,90 C260,84 262,80 260,74 C270,84 268,98 250,103Z" fill="#E8432E"/>
+          <path class="fl fl2" d="M275,103 C258,92 262,76 274,64 C276,76 284,80 283,88 C288,82 290,76 288,70 C302,84 298,100 275,103Z" fill="#F0642B"/>
+          <path class="fl fl3" d="M298,103 C288,96 289,85 296,78 C298,86 304,88 303,93 C309,89 310,85 309,81 C316,90 312,100 298,103Z" fill="#E8432E"/>
+          <path class="fl fl2" d="M275,103 C268,97 269,89 275,82 C277,89 282,91 281,96 C284,94 286,91 285,88 C290,95 286,101 275,103Z" fill="#FCD34D"/>
+        </g>
         <circle id="sP" cx="84" cy="82" r="12" class="s-NONE" stroke="var(--ink)" stroke-width="2"/>
         <circle id="sR" cx="84" cy="158" r="12" class="s-NONE" stroke="var(--ink)" stroke-width="2"/>
         <text x="106" y="80" font-size="12" style="fill:var(--mut)">Plafon 1</text>
@@ -226,7 +240,7 @@ function render() {
   $('#sR').setAttribute('class', 's-' + (r ? r.status : 'NONE'));
   $('#tP').textContent = p ? `${p.suhu.toFixed(1)}°C  ${p.status}` : '--';
   $('#tR').textContent = r ? `${r.suhu.toFixed(1)}°C  ${r.status}` : '--';
-  $('#flame').setAttribute('opacity', p && p.status === 'BAHAYA' ? '.55' : '0');
+  $('#flame').setAttribute('opacity', p && p.status === 'BAHAYA' ? '1' : '0');
 
   const f = fanOn();
   $('#fanT').textContent = f === null ? '--' : (f ? 'MENYALA' : 'MATI');
