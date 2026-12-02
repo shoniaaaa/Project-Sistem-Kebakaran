@@ -1,0 +1,305 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Dashboard Deteksi Dini Kebakaran</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&display=swap">
+<style>
+:root{--bg:#EEF1EC;--surf:#fff;--ink:#1B2430;--mut:#5B6773;--line:#D3D9D2;--void:#E3E8DF;--ok:#1F7A6B;--warn:#9A6A00;--bad:#C23B2E;--pl:#3D6FB6;color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#10171E;--surf:#18222C;--ink:#E7ECEF;--mut:#98A5B0;--line:#2B3844;--void:#1F2B36;--ok:#4DC2AB;--warn:#E6B440;--bad:#FF7B6B;--pl:#7FB0F0;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#10171E;--surf:#18222C;--ink:#E7ECEF;--mut:#98A5B0;--line:#2B3844;--void:#1F2B36;--ok:#4DC2AB;--warn:#E6B440;--bad:#FF7B6B;--pl:#7FB0F0;color-scheme:dark}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 "IBM Plex Sans",system-ui,sans-serif}
+.wrap{max-width:1040px;margin:0 auto;padding:16px}
+.top{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap}
+h1{font-size:22px;margin:0 0 2px;font-weight:600}
+h2{font-size:16px;margin:0 0 10px;font-weight:600}
+.sub{color:var(--mut);margin:0 0 16px}
+.conn{font-size:13px;font-weight:600;padding:3px 10px;border-radius:999px;border:1.5px solid currentColor;color:var(--mut);white-space:nowrap}
+.conn.ok{color:var(--ok)}.conn.bad{color:var(--bad)}
+.grid{display:grid;grid-template-columns:1.15fr 1fr;gap:16px}
+@media(max-width:780px){.grid{grid-template-columns:1fr}}
+.panel{background:var(--surf);border:1px solid var(--line);border-radius:10px;padding:14px}
+.full{grid-column:1/-1}
+svg{width:100%;height:auto;display:block}
+svg text{fill:var(--ink);font-family:inherit}
+.s-AMAN{fill:var(--ok)}.s-WASPADA{fill:var(--warn)}.s-BAHAYA{fill:var(--bad)}.s-NONE{fill:var(--line)}
+.cards{display:grid;gap:12px}
+.card{border:1px solid var(--line);border-radius:8px;padding:12px;display:flex;justify-content:space-between;gap:10px;align-items:center}
+.temp{font-size:34px;font-weight:600;line-height:1}
+.meta{color:var(--mut);font-size:13px;margin-top:4px}
+.chip{display:inline-flex;gap:6px;align-items:center;padding:2px 10px;border-radius:999px;border:1.5px solid currentColor;font-weight:600;font-size:13px}
+.chip[data-s=AMAN]{color:var(--ok)}.chip[data-s=WASPADA]{color:var(--warn)}.chip[data-s=BAHAYA]{color:var(--bad)}
+.chip[data-s=AMAN]::before{content:"●"}.chip[data-s=WASPADA]::before{content:"▲"}.chip[data-s=BAHAYA]::before{content:"■"}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:10px}
+button,input{font:inherit;color:var(--ink)}
+button{background:var(--surf);border:1.5px solid var(--ink);border-radius:8px;padding:7px 12px;cursor:pointer}
+button:hover:not(:disabled){background:var(--void)}
+button[aria-pressed=true]{background:var(--ink);color:var(--surf)}
+button:disabled{opacity:.45;cursor:not-allowed}
+button:focus-visible,input:focus-visible{outline:3px solid var(--pl);outline-offset:2px}
+button.go{border-color:var(--bad);color:var(--bad)}
+input{width:64px;padding:6px;border:1.5px solid var(--line);border-radius:6px;background:var(--surf)}
+#log{list-style:none;margin:0;padding:0;max-height:210px;overflow:auto}
+#log li{padding:7px 0;border-bottom:1px solid var(--line);font-size:14px}
+#log time{color:var(--mut);margin-right:8px}
+.err{color:var(--bad);font-size:13px;min-height:18px}
+.okmsg{color:var(--ok)}
+.note{color:var(--mut);font-size:13px;margin-top:14px}
+.empty{color:var(--mut);font-size:14px}
+@media(prefers-reduced-motion:no-preference){#flame{transition:opacity .5s}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="top">
+    <div>
+      <h1>Pemantauan suhu dan asap</h1>
+      <p class="sub">Data langsung dari API. Alur sistem: sensor, ESP32, API, lalu dashboard ini.</p>
+    </div>
+    <span class="conn" id="conn" role="status">Menghubungkan...</span>
+  </div>
+
+  <div class="grid">
+    <section class="panel" aria-label="Penampang bangunan">
+      <h2>Penampang bangunan</h2>
+      <svg viewBox="0 0 360 215" role="img" aria-label="Penampang bangunan dengan sensor di ruangan dan di atas plafon">
+        <polygon points="20,58 180,10 340,58" fill="var(--line)"/>
+        <rect x="40" y="52" width="280" height="52" fill="var(--void)"/>
+        <rect x="40" y="104" width="280" height="6" fill="var(--mut)"/>
+        <rect x="40" y="110" width="280" height="92" fill="none" stroke="var(--line)" stroke-width="2"/>
+        <text x="190" y="68" font-size="12" style="fill:var(--mut)">Rongga plafon</text>
+        <text x="190" y="126" font-size="12" style="fill:var(--mut)">Ruangan</text>
+        <ellipse id="flame" cx="84" cy="82" rx="36" ry="20" fill="var(--bad)" opacity="0"/>
+        <circle id="sP" cx="84" cy="82" r="12" class="s-NONE" stroke="var(--ink)" stroke-width="2"/>
+        <circle id="sR" cx="84" cy="158" r="12" class="s-NONE" stroke="var(--ink)" stroke-width="2"/>
+        <text x="106" y="80" font-size="12" style="fill:var(--mut)">Plafon 1</text>
+        <text id="tP" x="106" y="97" font-size="15" font-weight="600">--</text>
+        <text x="106" y="156" font-size="12" style="fill:var(--mut)">Ruangan 1</text>
+        <text id="tR" x="106" y="173" font-size="15" font-weight="600">--</text>
+        <text x="200" y="168" font-size="12" style="fill:var(--mut)">Kipas exhaust:</text>
+        <text id="fanT" x="200" y="186" font-size="15" font-weight="600">--</text>
+      </svg>
+    </section>
+
+    <section class="panel" aria-label="Status node">
+      <h2>Status tiap titik</h2>
+      <div class="cards" id="cards"><p class="empty">Menunggu data dari API...</p></div>
+    </section>
+
+    <section class="panel full" aria-label="Grafik">
+      <h2>Riwayat suhu (40 pembacaan terakhir)</h2>
+      <svg id="chart" viewBox="0 0 600 190" role="img" aria-label="Grafik suhu plafon dan ruangan"></svg>
+    </section>
+
+    <section class="panel" aria-label="Pengaturan dan kontrol">
+      <h2>Pengaturan dan kontrol</h2>
+      <div class="row">
+        <label>Batas waspada <input id="tW" type="number" step="0.5"> °C</label>
+        <label>Batas bahaya <input id="tB" type="number" step="0.5"> °C</label>
+        <button id="saveBtn">Simpan batas</button>
+      </div>
+      <div class="row">
+        <span>Mode kipas:</span>
+        <button id="mOto" aria-pressed="false">Otomatis</button>
+        <button id="mMan" aria-pressed="false">Manual</button>
+        <button id="fanBtn" disabled>Nyalakan kipas</button>
+      </div>
+      <div class="err" id="err" role="alert"></div>
+      <div class="row">
+        <button id="testBtn" class="go">Kirim data uji BAHAYA (plafon 45°C)</button>
+      </div>
+    </section>
+
+    <section class="panel" aria-label="Riwayat peringatan">
+      <h2>Riwayat peringatan</h2>
+      <ul id="log" role="log" aria-live="polite"><li>Belum ada peringatan.</li></ul>
+    </section>
+  </div>
+  <p class="note">Data diambil dari API tiap 2 detik. Kalau API di laptop lain, buka halaman ini dengan tambahan <code>?api=http://IP-LAPTOP:3000</code> di akhir alamat.</p>
+</div>
+
+<script>
+// ===== Alamat API =====
+// Default: localhost:3000. Bisa diganti lewat alamat, contoh: index.html?api=http://192.168.1.5:3000
+const API = (new URLSearchParams(location.search).get('api') || 'http://localhost:3000').replace(/\/$/, '');
+const JEDA_MS = 2000;
+const NODE = { plafon: 'plafon1', ruangan: 'ruangan1' };
+
+const $ = s => document.querySelector(s);
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const nama = { plafon1: 'Plafon 1', ruangan1: 'Ruangan 1' };
+
+let cfg = null;              // pengaturan dari API
+let terbaru = {};            // node -> data terbaru
+let hist = { plafon1: [], ruangan1: [] };
+let statusLalu = {};         // untuk mendeteksi perubahan status
+let logEmpty = true;
+
+async function api(path, opsi) {
+  const res = await fetch(API + path, opsi);
+  const body = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(body.error || 'HTTP ' + res.status);
+  return body;
+}
+
+function setConn(ok) {
+  const el = $('#conn');
+  el.className = 'conn ' + (ok ? 'ok' : 'bad');
+  el.textContent = ok ? 'Terhubung ke API' : 'API tidak terhubung';
+}
+
+function pesan(teks, sukses) {
+  const el = $('#err');
+  el.textContent = teks;
+  el.classList.toggle('okmsg', !!sukses);
+  if (sukses) setTimeout(() => { if (el.textContent === teks) el.textContent = ''; }, 2500);
+}
+
+// ===== Ambil data =====
+async function muatData() {
+  const list = await api('/api/data/terbaru');
+  terbaru = {};
+  for (const d of list) terbaru[d.node] = d;
+
+  for (const n of Object.values(NODE)) {
+    const rows = await api(`/api/data?node=${encodeURIComponent(n)}&limit=40`);
+    hist[n] = rows.map(r => r.suhu);
+  }
+
+  // Catat perubahan status ke riwayat peringatan
+  for (const d of list) {
+    if (statusLalu[d.node] !== undefined && statusLalu[d.node] !== d.status) addLog(d);
+    statusLalu[d.node] = d.status;
+  }
+}
+
+async function muatPengaturan() {
+  cfg = await api('/api/pengaturan');
+  // Jangan timpa input saat sedang diketik
+  if (document.activeElement !== $('#tW')) $('#tW').value = cfg.tWaspada;
+  if (document.activeElement !== $('#tB')) $('#tB').value = cfg.tBahaya;
+}
+
+async function siklus() {
+  try {
+    await muatPengaturan();
+    await muatData();
+    setConn(true);
+  } catch (e) {
+    setConn(false);
+  }
+  render();
+}
+
+// ===== Tampilan =====
+function addLog(d) {
+  const ul = $('#log');
+  if (logEmpty) { ul.innerHTML = ''; logEmpty = false; }
+  const li = document.createElement('li');
+  const t = new Date(d.waktu).toLocaleTimeString('id-ID');
+  const extra = d.status === 'AMAN' ? 'Kembali normal.' : 'Perlu diperiksa.';
+  const asap = d.asap == null ? '' : `, asap ${Math.round(d.asap)}`;
+  li.innerHTML = `<time>${t}</time><b>${esc(nama[d.node] || d.node)}: ${esc(d.status)}</b>. Suhu ${d.suhu.toFixed(1)}°C${asap}. ${extra}`;
+  ul.prepend(li);
+  while (ul.children.length > 8) ul.lastChild.remove();
+}
+
+function fanOn() {
+  if (!cfg) return null;
+  if (cfg.mode === 'manual') return cfg.kipasManual;
+  return Object.values(terbaru).some(d => d.status === 'BAHAYA');
+}
+
+function render() {
+  const nodes = Object.values(terbaru).sort((a, b) => String(a.node).localeCompare(String(b.node)));
+  $('#cards').innerHTML = nodes.length ? nodes.map(d => {
+    const hum = d.kelembapan == null ? '' : `Kelembapan ${Math.round(d.kelembapan)}%. `;
+    const asap = d.asap == null ? '' : `Asap (ADC) ${Math.round(d.asap)}. `;
+    const t = new Date(d.waktu).toLocaleTimeString('id-ID');
+    return `<div class="card"><div><div>${esc(nama[d.node] || d.node)}</div><div class="temp">${d.suhu.toFixed(1)}°C</div><div class="meta">${hum}${asap}Update ${t}</div></div><span class="chip" data-s="${esc(d.status)}">${esc(d.status)}</span></div>`;
+  }).join('') : '<p class="empty">Belum ada data. Jalankan <code>npm run simulasi</code> atau nyalakan alat.</p>';
+
+  const p = terbaru[NODE.plafon], r = terbaru[NODE.ruangan];
+  $('#sP').setAttribute('class', 's-' + (p ? p.status : 'NONE'));
+  $('#sR').setAttribute('class', 's-' + (r ? r.status : 'NONE'));
+  $('#tP').textContent = p ? `${p.suhu.toFixed(1)}°C  ${p.status}` : '--';
+  $('#tR').textContent = r ? `${r.suhu.toFixed(1)}°C  ${r.status}` : '--';
+  $('#flame').setAttribute('opacity', p && p.status === 'BAHAYA' ? '.55' : '0');
+
+  const f = fanOn();
+  $('#fanT').textContent = f === null ? '--' : (f ? 'MENYALA' : 'MATI');
+
+  if (cfg) {
+    $('#mOto').setAttribute('aria-pressed', cfg.mode === 'otomatis');
+    $('#mMan').setAttribute('aria-pressed', cfg.mode === 'manual');
+    $('#fanBtn').disabled = cfg.mode !== 'manual';
+    $('#fanBtn').textContent = cfg.kipasManual ? 'Matikan kipas' : 'Nyalakan kipas';
+  }
+  drawChart();
+}
+
+function drawChart() {
+  const W = 600, H = 190, L = 36, B = 20, T = 10, lo = 20, hi = 60;
+  const tW = cfg ? cfg.tWaspada : 35, tB = cfg ? cfg.tBahaya : 40;
+  const y = v => H - B - ((clamp(v, lo, hi) - lo) / (hi - lo)) * (H - B - T);
+  let s = '';
+  for (const v of [20, 30, 40, 50, 60]) s += `<line x1="${L}" x2="${W-4}" y1="${y(v)}" y2="${y(v)}" stroke="var(--line)"/><text x="${L-6}" y="${y(v)+4}" font-size="11" text-anchor="end" style="fill:var(--mut)">${v}</text>`;
+  s += `<line x1="${L}" x2="${W-4}" y1="${y(tW)}" y2="${y(tW)}" stroke="var(--warn)" stroke-dasharray="5 4" stroke-width="1.5"/><text x="${L+4}" y="${y(tW)-4}" font-size="11" style="fill:var(--warn)">Waspada ${tW}°C</text>`;
+  s += `<line x1="${L}" x2="${W-4}" y1="${y(tB)}" y2="${y(tB)}" stroke="var(--bad)" stroke-dasharray="5 4" stroke-width="1.5"/><text x="${L+4}" y="${y(tB)-4}" font-size="11" style="fill:var(--bad)">Bahaya ${tB}°C</text>`;
+  const line = (h, color, dash, label) => {
+    if (h.length < 2) return '';
+    const pts = h.map((v, i) => `${(L + i / 39 * (W - L - 60)).toFixed(1)},${y(v).toFixed(1)}`).join(' ');
+    const last = pts.split(' ').pop().split(',');
+    return `<polyline points="${pts}" fill="none" stroke="${color}" stroke-width="2.5" ${dash ? 'stroke-dasharray="2 4" stroke-linecap="round"' : ''}/><text x="${+last[0]+6}" y="${+last[1]+4}" font-size="12" font-weight="600" style="fill:${color}">${label}</text>`;
+  };
+  s += line(hist[NODE.ruangan], 'var(--mut)', true, 'Ruangan') + line(hist[NODE.plafon], 'var(--pl)', false, 'Plafon');
+  if (!hist[NODE.ruangan].length && !hist[NODE.plafon].length) s += `<text x="300" y="95" text-anchor="middle" font-size="13" style="fill:var(--mut)">Belum ada riwayat data</text>`;
+  $('#chart').innerHTML = s;
+}
+
+// ===== Kontrol (kirim ke API) =====
+async function ubah(isi, teksSukses) {
+  try {
+    cfg = await api('/api/pengaturan', {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(isi)
+    });
+    pesan(teksSukses, true);
+    render();
+  } catch (e) {
+    pesan('Gagal: ' + e.message);
+  }
+}
+
+$('#mOto').onclick = () => ubah({ mode: 'otomatis' }, 'Mode otomatis aktif.');
+$('#mMan').onclick = () => ubah({ mode: 'manual' }, 'Mode manual aktif.');
+$('#fanBtn').onclick = () => ubah({ kipasManual: !cfg.kipasManual }, cfg.kipasManual ? 'Perintah matikan kipas terkirim.' : 'Perintah nyalakan kipas terkirim.');
+
+$('#saveBtn').onclick = () => {
+  const w = parseFloat($('#tW').value), b = parseFloat($('#tB').value);
+  if (isNaN(w) || isNaN(b) || w >= b) { pesan('Batas waspada harus lebih kecil dari batas bahaya.'); return; }
+  ubah({ tWaspada: w, tBahaya: b }, 'Batas suhu tersimpan.');
+};
+
+$('#testBtn').onclick = async () => {
+  try {
+    await api('/api/data', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ node: NODE.plafon, suhu: 45, asap: 480, status: 'BAHAYA' })
+    });
+    pesan('Data uji terkirim. Simulasi akan menimpanya dalam beberapa detik.', true);
+    siklus();
+  } catch (e) {
+    pesan('Gagal kirim data uji: ' + e.message);
+  }
+};
+
+siklus();
+setInterval(siklus, JEDA_MS);
+</script>
+</body>
+</html>
