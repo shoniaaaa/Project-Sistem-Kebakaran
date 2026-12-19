@@ -469,8 +469,8 @@
   // 1. KONFIGURASI
   // ==========================================
 
-  const API_URL = new URLSearchParams(window.location.search)
-    .get("api") || "http://localhost:3000";
+const API_URL = new URLSearchParams(window.location.search)
+  .get("api") || window.location.origin;
 
   const NODE = "plafon1";
 

@@ -11,9 +11,9 @@ app.use(express.json());
 
 // ==========================================
 // KONFIGURASI
-// ==========================================
+// =========================================
 
-const PORT = 3000;
+const PORT = process.env.PORT || 3000;
 
 const FILE_DATA = path.join(__dirname, 'data.json');
 
@@ -156,7 +156,13 @@ mqttClient.on('error', (error) => {
 // ==========================================
 
 // Cek server hidup
+// Menampilkan dashboard
 app.get('/', (req, res) => {
+  res.sendFile(path.join(__dirname, '..', 'dashboard', 'index.html'));
+});
+
+// Cek status API
+app.get('/api/status', (req, res) => {
   res.json({
     pesan: 'API Deteksi Dini Kebakaran aktif',
     jumlahData: data.length,
