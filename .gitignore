@@ -1,2 +1,14 @@
 node_modules/
 data.json
+
+# Environment variables
+.env
+.env.*
+!.env.example
+
+# Firmware credentials
+firmware/secrets.h
+
+# Temporary files
+*.log
+.DS_Store

@@ -1,0 +1,16 @@
+
+{
+  "name": "project-sistem-kebakaran",
+  "version": "1.0.0",
+  "description": "Sistem monitoring deteksi dini kebakaran berbasis IoT",
+  "main": "api/server.js",
+  "scripts": {
+    "start": "node api/server.js",
+    "simulasi": "node api/simulasi.js"
+  },
+  "dependencies": {
+    "cors": "^2.8.5",
+    "express": "^4.19.2",
+    "mqtt": "^5.18.0"
+  }
+}
