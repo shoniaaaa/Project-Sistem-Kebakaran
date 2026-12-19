@@ -14,6 +14,8 @@ app.use(express.json());
 // =========================================
 
 const PORT = process.env.PORT || 3000;
+console.log("PORT Railway:", process.env.PORT);
+console.log("PORT yang digunakan:", PORT);
 
 const FILE_DATA = path.join(__dirname, 'data.json');
 
